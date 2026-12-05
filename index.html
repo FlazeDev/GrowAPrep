@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GrowAPrep 🌱</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ══════════════════════════════════════════
+       GLOBAL OVERLAYS  (all screen sizes)
+  ══════════════════════════════════════════ -->
+
+  <!-- Add Subject Modal -->
+  <div id="modal-overlay" class="hidden">
+    <div class="modal">
+      <h2>🌱 Add Subject</h2>
+      <label>Subject Name</label>
+      <input type="text" id="input-subject" placeholder="e.g. Mathematics" />
+      <label>Exam Date</label>
+      <input type="date" id="input-date" />
+      <label>Exam Time</label>
+      <input type="time" id="input-time" value="10:30" />
+      <label>Pre-board / Revision Exam Date <span class="hint">(optional)</span></label>
+      <input type="date" id="input-preboard" />
+      <label>Practical Exam Date <span class="hint">(optional)</span></label>
+      <input type="date" id="input-practical-date" />
+      <label>Result Date <span class="hint">(optional)</span></label>
+      <input type="date" id="input-result-date" />
+      <label>Chapters <span class="hint">(one per line)</span></label>
+      <textarea id="input-chapters" rows="5" placeholder="Chapter 1: Real Numbers&#10;Chapter 2: Polynomials"></textarea>
+      <label>Practical Portions <span class="hint">(one per line, optional)</span></label>
+      <textarea id="input-practical-portions" rows="3" placeholder="Experiment 1: Ohm's Law&#10;Experiment 2: Refraction"></textarea>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="btn-cancel">Cancel</button>
+        <button class="btn-primary"   id="btn-save">Save Subject</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chapter Edit Panel -->
+  <div id="chapter-edit-overlay" class="hidden">
+    <div class="modal chapter-edit-modal">
+      <h2 id="cedit-title">Edit Chapter</h2>
+      <label>Importance</label>
+      <div class="importance-picker" id="importance-picker">
+        <button class="imp-btn" data-level="low"><span class="imp-dot imp-low"></span> Low</button>
+        <button class="imp-btn" data-level="medium"><span class="imp-dot imp-medium"></span> Medium</button>
+        <button class="imp-btn" data-level="high"><span class="imp-dot imp-high"></span> High</button>
+      </div>
+      <label>Sub-topics <span class="hint">(set 🍅 pomodoros each needs)</span></label>
+      <div id="cedit-subtopic-rows"></div>
+      <button class="btn-add-subtopic" id="btn-add-subtopic-row">+ Add sub-topic</button>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="cedit-cancel">Cancel</button>
+        <button class="btn-primary"   id="cedit-save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admit Card Overlay -->
+  <div id="admit-overlay" class="hidden">
+    <div class="modal">
+      <h2>🪪 Admit Card</h2>
+      <div id="admit-upload-area" class="admit-upload-area">
+        <p>📄 Tap to upload your Admit Card (PDF)</p>
+        <input type="file" id="admit-file-input" accept="application/pdf" style="display:none"/>
+      </div>
+      <div id="admit-stored" class="hidden">
+        <div class="admit-stored-row">
+          <span id="admit-filename" class="admit-filename"></span>
+          <div class="admit-actions">
+            <button class="btn-secondary" id="admit-view-btn">View</button>
+            <button class="btn-secondary" id="admit-download-btn">Download</button>
+            <button class="btn-danger-sm" id="admit-delete-btn">Remove</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions" style="margin-top:16px">
+        <button class="btn-secondary" id="admit-close-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subject Detail Drawer -->
+  <div id="drawer-overlay" class="hidden">
+    <div class="drawer">
+      <div class="drawer-header">
+        <div>
+          <h2 id="drawer-title"></h2>
+          <p id="drawer-countdown" class="countdown-small"></p>
+        </div>
+        <button class="btn-icon" id="btn-close-drawer">✕</button>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar-track">
+          <div class="progress-bar-fill" id="drawer-progress-fill"></div>
+        </div>
+        <span id="drawer-progress-label" class="progress-label"></span>
+      </div>
+      <div id="drawer-extra-dates" class="drawer-extra-dates"></div>
+      <div class="drawer-tabs">
+        <button class="drawer-tab active" data-tab="chapters">Chapters</button>
+        <button class="drawer-tab" data-tab="plan">Study Plan</button>
+        <button class="drawer-tab" data-tab="practical" id="tab-practical">Practical</button>
+      </div>
+      <div id="drawer-panel-chapters">
+        <ul id="chapter-list" class="chapter-list"></ul>
+      </div>
+      <div id="drawer-panel-plan" class="hidden">
+        <div id="plan-output"></div>
+      </div>
+      <div id="drawer-panel-practical" class="hidden">
+        <div id="practical-output"></div>
+      </div>
+      <button class="btn-danger" id="btn-delete-subject">Delete Subject</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       MOBILE-ONLY STUDY OVERLAY
+       Hidden on desktop (replaced by center col)
+  ══════════════════════════════════════════ -->
+  <div id="study-overlay" class="hidden">
+    <div class="study-screen">
+      <div class="study-header">
+        <span class="study-title">🍅 GrowAPrep — Study</span>
+        <button class="btn-icon" id="btn-close-study">✕</button>
+      </div>
+      <!-- pomo content injected here on mobile via JS clone -->
+      <div id="pomo-mobile-mount"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       GLOBAL TOP BAR
+  ══════════════════════════════════════════ -->
+  <header class="global-header">
+    <div class="brand">
+      <span class="brand-icon">🌱</span>
+      <span class="brand-name">GrowAPrep</span>
+    </div>
+    <div class="global-header-actions">
+      <button class="btn-admit" id="btn-open-admit" title="Admit Card">🪪</button>
+      <button class="btn-gcal"  id="btn-gcal"       title="Sync to Calendar">📅 Sync</button>
+      <button class="btn-primary btn-add-sm" id="btn-open-modal">+ Add Subject</button>
+    </div>
+  </header>
+
+  <!-- ══════════════════════════════════════════
+       DESKTOP 3-COLUMN LAYOUT
+  ══════════════════════════════════════════ -->
+  <div class="desktop-layout">
+
+    <!-- LEFT — Tree -->
+    <div class="col col-tree" id="col-tree">
+      <div class="col-inner">
+        <div class="col-heading">🌳 Study Tree</div>
+
+        <!-- tree card content -->
+        <div id="tree-card" class="tree-card">
+          <div class="tree-card-top">
+            <div class="tree-card-info">
+              <span id="tree-level-label" class="tree-level-label"></span>
+              <span id="tree-name-label"  class="tree-name-label"></span>
+            </div>
+            <div class="tree-card-right">
+              <span id="tree-xp-label" class="tree-xp-label"></span>
+            </div>
+          </div>
+          <div class="tree-health-row">
+            <span class="tree-health-icon" id="tree-health-icon">🌿</span>
+            <div class="tree-health-track">
+              <div class="tree-health-fill" id="tree-health-fill"></div>
+            </div>
+            <span id="tree-health-num" class="tree-health-num"></span>
+          </div>
+          <div class="tree-svg-wrap">
+            <svg id="tree-svg" viewBox="0 0 320 280" xmlns="http://www.w3.org/2000/svg"></svg>
+          </div>
+          <p id="tree-status-msg" class="tree-status-msg"></p>
+        </div>
+
+        <!-- next exam countdown lives in tree column on desktop -->
+        <div id="hero-countdown" class="hero-countdown hidden">
+          <p class="hero-label" id="hero-subject-name"></p>
+          <div class="hero-tiles">
+            <div class="tile"><span id="cd-days">00</span><small>days</small></div>
+            <div class="tile"><span id="cd-hours">00</span><small>hrs</small></div>
+            <div class="tile"><span id="cd-mins">00</span><small>min</small></div>
+            <div class="tile"><span id="cd-secs">00</span><small>sec</small></div>
+          </div>
+          <p id="hero-next-after" class="hero-next-after hidden"></p>
+        </div>
+        <p id="next-exam-label" class="subhead" style="text-align:center;margin-top:8px"></p>
+
+      </div>
+    </div>
+
+    <!-- CENTER — Pomodoro / Study -->
+    <div class="col col-pomo" id="col-pomo">
+      <div class="col-inner">
+        <div class="col-heading">🍅 Study Mode</div>
+
+        <!-- Pomodoro timer -->
+        <div class="pomo-wrap">
+          <div class="pomo-ring-wrap">
+            <svg class="pomo-ring" viewBox="0 0 120 120">
+              <circle class="pomo-ring-bg" cx="60" cy="60" r="52"/>
+              <circle class="pomo-ring-fill" id="pomo-ring-fill" cx="60" cy="60" r="52"
+                stroke-dasharray="326.7" stroke-dashoffset="0"/>
+            </svg>
+            <div class="pomo-center">
+              <span id="pomo-time">25:00</span>
+              <small id="pomo-phase">Focus</small>
+            </div>
+          </div>
+          <div class="pomo-controls">
+            <button class="pomo-btn" id="pomo-start">▶ Start</button>
+            <button class="pomo-btn pomo-btn-ghost" id="pomo-reset">↺ Reset</button>
+          </div>
+          <div class="pomo-meta">
+            <span id="pomo-session-label">Session 1 of 4 · then long break</span>
+          </div>
+          <!-- daily goal -->
+          <div class="pomo-goal-wrap">
+            <div class="pomo-goal-top">
+              <span class="pomo-goal-label">Daily goal</span>
+              <span id="pomo-goal-min-label" class="pomo-goal-min-label"></span>
+            </div>
+            <div class="pomo-goal-stepper">
+              <button class="pomo-stepper-btn" id="goal-dec">−</button>
+              <span class="pomo-goal-display">
+                <span id="goal-done">0</span><span class="pomo-goal-sep">/</span><span id="goal-target">4</span>
+                <span class="pomo-goal-unit">🍅</span>
+              </span>
+              <button class="pomo-stepper-btn" id="goal-inc">+</button>
+            </div>
+            <div class="pomo-goal-bar-track">
+              <div class="pomo-goal-bar-fill" id="pomo-goal-bar"></div>
+            </div>
+            <span id="pomo-goal-status" class="pomo-goal-status"></span>
+          </div>
+          <!-- settings -->
+          <div class="pomo-settings">
+            <label class="pomo-setting-label">Focus <input type="number" id="pomo-focus-min" class="pomo-setting-input" value="25" min="1" max="90">min</label>
+            <label class="pomo-setting-label">Break <input type="number" id="pomo-break-min" class="pomo-setting-input" value="5"  min="1" max="30">min</label>
+            <label class="pomo-setting-label">Long break <input type="number" id="pomo-long-min" class="pomo-setting-input" value="15" min="5" max="60">min</label>
+          </div>
+        </div>
+
+        <!-- date navigator -->
+        <div class="study-date-row">
+          <button class="study-date-nav" id="study-date-prev">‹</button>
+          <input type="date" id="study-date-pick" class="study-date-input" />
+          <button class="study-date-nav" id="study-date-next">›</button>
+          <button class="study-date-today" id="study-date-today-btn">Today</button>
+        </div>
+
+        <!-- task list -->
+        <div class="study-tasks-wrap">
+          <div class="study-tasks-header">
+            <span class="study-tasks-title" id="study-tasks-title">Today's Tasks</span>
+            <span id="study-tasks-count" class="study-tasks-count"></span>
+          </div>
+          <div id="study-task-list"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- RIGHT — Planner -->
+    <div class="col col-planner" id="col-planner">
+      <div class="col-inner">
+        <div class="col-heading">📋 Planner</div>
+
+        <!-- empty state -->
+        <div id="empty-state" class="empty-state">
+          <p>🌱</p>
+          <p>No subjects yet.</p>
+          <p>Tap <strong>+ Add Subject</strong> to get started.</p>
+        </div>
+
+        <!-- subject cards -->
+        <ul id="subject-list" class="subject-list"></ul>
+
+      </div>
+    </div>
+
+  </div><!-- /.desktop-layout -->
+
+  <!-- ══════════════════════════════════════════
+       MOBILE BOTTOM TAB BAR
+  ══════════════════════════════════════════ -->
+  <nav class="mobile-tabbar" id="mobile-tabbar">
+    <button class="mob-tab active" data-panel="col-tree">🌳 Tree</button>
+    <button class="mob-tab"        data-panel="col-pomo">🍅 Study</button>
+    <button class="mob-tab"        data-panel="col-planner">📋 Planner</button>
+  </nav>
+
+  <script src="app.js"></script>
+  <script src="tree.js"></script>
+</body>
+</html>
